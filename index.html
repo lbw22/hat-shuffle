@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#14120E" />
+  <title>Hat Shuffle</title>
+  <link rel="stylesheet" href="css/styles.css?v=14" />
+</head>
+<body>
+  <!-- Rotate-to-landscape gate -->
+  <div id="rotate-overlay">
+    <div class="rotate-inner">
+      <div class="phone-icon">📱</div>
+      <p>Rotate your phone</p>
+      <span>This game plays in landscape</span>
+    </div>
+  </div>
+
+  <!-- App shell -->
+  <main id="app">
+
+    <!-- MENU / stadium select -->
+    <section id="menu" class="screen active">
+      <h1 class="title">HAT&nbsp;SHUFFLE</h1>
+      <p class="subtitle">Keep your eye on the ball. Pick your ballpark.</p>
+
+      <div class="carousel-wrap">
+        <button class="car-btn prev" aria-label="Previous">‹</button>
+        <div id="carousel" class="carousel"></div>
+        <button class="car-btn next" aria-label="Next">›</button>
+      </div>
+
+      <button id="play-btn" class="primary-btn">PLAY BALL</button>
+      <p class="hint">One miss ends the run. How far can you go?</p>
+    </section>
+
+    <!-- GAME -->
+    <section id="game" class="screen">
+      <header id="hud">
+        <div class="hud-pill"><span class="hud-label">LEVEL</span><span id="level">1</span></div>
+        <div id="message" class="message">Watch closely…</div>
+        <div class="hud-pill hud-best"><span class="hud-label">BEST</span><span id="best">1</span></div>
+      </header>
+
+      <div id="board" class="board">
+        <div id="stage" class="stage">
+          <div id="ball" class="ball">⚾</div>
+          <!-- shadows, hats, labels injected here -->
+        </div>
+        <canvas id="fx" class="fx"></canvas>
+      </div>
+
+      <div id="countdown" class="countdown"></div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section id="gameover" class="screen">
+      <h2 class="go-title">Game Over</h2>
+      <p class="go-score">You reached <span id="final-level">1</span> levels</p>
+      <div class="name-entry">
+        <input id="name-input" maxlength="12" placeholder="Your name" autocomplete="off" />
+        <button id="submit-score" class="primary-btn small">SUBMIT</button>
+      </div>
+      <h3 class="lb-title">Leaderboard</h3>
+      <ol id="leaderboard" class="leaderboard"></ol>
+      <button id="play-again" class="ghost-btn">PLAY AGAIN</button>
+    </section>
+
+  </main>
+
+  <script src="js/teams.js?v=14"></script>
+  <script src="js/audio.js?v=14"></script>
+  <script src="js/leaderboard.js?v=14"></script>
+  <script src="js/game.js?v=14"></script>
+</body>
+</html>

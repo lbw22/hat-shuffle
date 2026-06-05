@@ -1,0 +1,8 @@
+# Dev-only tooling and backups — not needed for the deployed site
+tools/
+.claude/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.log

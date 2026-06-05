@@ -1,0 +1,243 @@
+/* ===== Hat Shuffle ===== */
+:root {
+  /* Night Ballpark palette — warm, atmospheric, zero blue */
+  --bg: #14120E;                      /* warm near-black */
+  --panel: rgba(31, 26, 18, 0.72);    /* warm charcoal, translucent */
+  --accent: #F2B33D;                  /* stadium-light amber */
+  --accent-ink: #2A1E08;              /* dark warm text on amber buttons */
+  --secondary: #3FA56A;               /* fresh grass green (correct/win) */
+  --lose: #D2502F;                    /* warm clay red (miss/loss) */
+  --text: #F7F3E9;                    /* warm off-white */
+  --muted: #A9A08C;                   /* taupe */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+#app { position: fixed; inset: 0; height: 100dvh; width: 100vw; }
+
+/* ---------- Rotate gate ---------- */
+#rotate-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: none;
+  align-items: center; justify-content: center;
+  background: var(--bg); text-align: center;
+}
+.rotate-inner .phone-icon {
+  font-size: 64px; display: inline-block;
+  animation: rock 1.6s ease-in-out infinite;
+}
+.rotate-inner p { font-size: 22px; font-weight: 800; margin-top: 10px; }
+.rotate-inner span { color: var(--muted); font-size: 14px; }
+@keyframes rock { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-90deg); } }
+
+@media (orientation: portrait) {
+  #rotate-overlay { display: flex; }
+  #app { display: none; }
+}
+
+/* Fallback: if the player can't/won't rotate, let them through after a few
+   seconds (also lets the game run in a portrait preview pane). */
+body.orientation-bypass #rotate-overlay { display: none !important; }
+body.orientation-bypass #app { display: block !important; }
+
+/* ---------- Screens ---------- */
+.screen {
+  position: absolute; inset: 0;
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: calc(12px + var(--safe-t)) calc(16px + var(--safe-r)) calc(12px + var(--safe-b)) calc(16px + var(--safe-l));
+}
+.screen.active { display: flex; }
+
+/* ---------- Menu ---------- */
+#menu {
+  /* MLB logo as full-bleed backdrop with a warm-dark filter for readability */
+  background:
+    radial-gradient(125% 100% at 50% 0%, rgba(30,26,18,0.62) 0%, rgba(12,10,6,0.90) 72%),
+    url("../assets/ui/mlb-logo.jpg?v=9") center / cover no-repeat;
+}
+.title {
+  font-size: clamp(28px, 7vh, 52px); font-weight: 900; letter-spacing: 2px;
+  text-shadow: 0 4px 18px rgba(242, 179, 61, 0.30);
+}
+.subtitle { color: var(--muted); margin: 6px 0 14px; font-size: clamp(12px, 2.4vh, 15px); }
+
+.carousel-wrap { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 760px; }
+.carousel {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 8px 4px; flex: 1; scrollbar-width: none;
+}
+.carousel::-webkit-scrollbar { display: none; }
+.car-btn {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
+  border: none; background: var(--panel); color: var(--text);
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+
+.team-card {
+  flex: 0 0 auto; scroll-snap-align: center;
+  width: clamp(120px, 22vh, 150px); height: clamp(120px, 26vh, 170px);
+  border-radius: 16px; border: 3px solid transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 10px; color: #fff; cursor: pointer; position: relative; overflow: hidden;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+  transition: transform .2s, border-color .2s;
+}
+.team-card.selected { border-color: var(--accent); transform: scale(1.05); }
+.card-hat {
+  width: 56%; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,.5));
+}
+.card-name { font-size: 11px; opacity: .85; margin-top: auto; }
+.card-team { font-size: 15px; font-weight: 800; }
+.card-stadium { font-size: 9px; opacity: .8; }
+
+.primary-btn {
+  margin-top: 16px; padding: 14px 38px; border: none; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: 18px;
+  letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 18px rgba(242,179,61,.4);
+}
+.primary-btn:active { transform: scale(.96); }
+.primary-btn.small { padding: 11px 20px; font-size: 14px; margin: 0; }
+.hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
+
+/* ---------- Game ---------- */
+#game { background: var(--bg); padding: 0; }
+#hud {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(8px + var(--safe-t)) calc(14px + var(--safe-r)) 8px calc(14px + var(--safe-l));
+}
+.hud-pill {
+  background: var(--panel); border-radius: 12px; padding: 6px 12px;
+  display: flex; flex-direction: column; align-items: center; min-width: 58px;
+  backdrop-filter: blur(6px);
+}
+.hud-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+.hud-pill span:last-child { font-size: 20px; font-weight: 900; }
+.message {
+  background: var(--panel); padding: 8px 16px; border-radius: 999px;
+  font-size: 14px; font-weight: 700; backdrop-filter: blur(6px); text-align: center;
+}
+
+.board {
+  position: absolute; inset: 0;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  transition: background .5s;
+}
+.board::after { /* moody darken + vignette so caps pop */
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 90% at 50% 38%, rgba(0,0,0,0) 35%, rgba(0,0,0,.55) 100%),
+    linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,.5));
+  pointer-events: none; z-index: 1;
+}
+/* Scalable stage — camera push-in during the shuffle scales this, not the bg */
+.stage {
+  position: absolute; inset: 0; z-index: 2;
+  transform-origin: 50% 62%;
+  transform: scale(1);
+  transform-style: preserve-3d;
+}
+.fx { /* particle canvas overlay */
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+}
+.hat {
+  position: absolute; top: 0; left: 0;
+  background-size: contain; background-repeat: no-repeat; background-position: center bottom;
+  transform-origin: center bottom;
+  will-change: transform;
+  cursor: pointer;
+  z-index: 2;
+  filter: drop-shadow(0 6px 6px rgba(0,0,0,.35));
+}
+.hat-shadow { /* ground ellipse that stays put as the cap lifts */
+  position: absolute; top: 0; left: 0; z-index: 1;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 70%);
+  pointer-events: none; will-change: transform, opacity;
+}
+.cap-label { /* floating gold 1·2·3 numerals */
+  position: absolute; top: 0; left: 0; z-index: 3;
+  font-weight: 900; color: var(--accent);
+  text-shadow: 0 2px 0 #7a5410, 0 4px 10px rgba(0,0,0,.6);
+  pointer-events: auto; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .28s cubic-bezier(.34,1.56,.64,1), opacity .25s ease;
+  opacity: 0; transform: translateY(-40px);
+}
+.cap-label.show { opacity: 1; transform: translateY(0); }
+.ball {
+  position: absolute; top: 0; left: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,.5));
+  transition: opacity .32s ease, transform .32s ease;
+  transform-origin: center bottom;
+  pointer-events: none; /* never intercept a hat tap */
+}
+.ball.hidden { opacity: 0; }
+.hat.miss-flash { animation: missFlash .3s ease; }
+@keyframes missFlash { 0%,100% { filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); } 50% { filter: drop-shadow(0 0 14px rgba(220,60,40,.95)) brightness(1.3); } }
+
+.flash-win { animation: flashWin .5s ease; }
+.flash-lose { animation: flashLose .5s ease; }
+@keyframes flashWin { 0% { box-shadow: inset 0 0 0 2000px rgba(63,165,106,.0); } 40% { box-shadow: inset 0 0 0 2000px rgba(63,165,106,.30); } }
+@keyframes flashLose { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(10px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); box-shadow: inset 0 0 0 2000px rgba(210,80,47,.25); } }
+
+.countdown {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(48px, 16vh, 110px); font-weight: 900; pointer-events: none;
+  text-shadow: 0 6px 24px rgba(0,0,0,.6);
+}
+.countdown.pop { animation: pop .5s ease; }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+
+/* ---------- Game over ---------- */
+#gameover { background: radial-gradient(120% 90% at 50% 0%, #241B10 0%, #0c0a06 72%); gap: 8px; }
+.go-title { font-size: clamp(26px, 6vh, 44px); font-weight: 900; }
+.go-score { color: var(--muted); }
+.go-score span { color: var(--accent); font-weight: 900; }
+.name-entry { display: flex; gap: 8px; margin: 6px 0; }
+#name-input {
+  padding: 10px 14px; border-radius: 10px; border: 2px solid #3A3226;
+  background: #1B1710; color: var(--text); font-size: 15px; width: 160px;
+}
+.lb-title { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.leaderboard {
+  list-style: none; width: 100%; max-width: 420px;
+  max-height: 32vh; overflow-y: auto;
+}
+.leaderboard li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 8px; font-size: 13px;
+  background: var(--panel); margin-bottom: 4px;
+  counter-increment: rank;
+}
+.leaderboard li::before { content: counter(rank); color: var(--accent); font-weight: 900; width: 18px; }
+.leaderboard { counter-reset: rank; }
+.lb-name { font-weight: 700; }
+.lb-stadium { color: var(--muted); font-size: 11px; margin-left: auto; }
+.lb-score { font-weight: 900; min-width: 36px; text-align: right; }
+.lb-empty { justify-content: center; color: var(--muted); }
+.ghost-btn {
+  margin-top: 8px; padding: 10px 24px; border-radius: 999px;
+  background: transparent; border: 2px solid var(--accent); color: var(--accent);
+  font-weight: 800; cursor: pointer;
+}
